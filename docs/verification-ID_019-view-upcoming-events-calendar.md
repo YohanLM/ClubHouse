@@ -6,7 +6,7 @@ Verified on 2026-11-28, on `main` at `e95e6c2`, plus the two fixes of this task 
 - Every scenario of `features/ID_019_View_Upcoming_Events_Calendar.feature` passes, with every other test.
 - The Calendar screen works with the real API.
 - Two problems were found and fixed in this task (section 5).
-- The open checklist items are tracking and process items (section 6): effort in the task list, the real-phone stopwatch for NFR ID_033, and the demo.
+- The open checklist items are tracking and process items (section 6): updating the task list, and the demo.
 
 ## 1. Acceptance tests (Cucumber)
 
@@ -89,7 +89,7 @@ All three pull requests of the story were reviewed and **approved** by Rafael La
 | 10 | Feature file name and feature name match the backlog item name | Done: `ID_019_View_Upcoming_Events_Calendar.feature`, `Feature: View Upcoming Events Calendar` |
 | 11 | The story's screen is connected to its service | Done: section 3 |
 | 12 | Known bugs logged as issues; none makes an acceptance test fail | Done: no open issue. The two problems above are fixed. |
-| 13 | Non-functional criteria measured and met | **Partly.** NFR ID_033 (T103, `docs/nfr-ID_033-calendar-load-time.md`): server at most 12 ms, and the app in an emulated phone at most 0.33 s, against a limit of 2 s. The stopwatch test on a real phone is still to do. |
+| 13 | Non-functional criteria measured and met | **Not applicable.** The feature file of ID_019 has no non-functional criterion. Calendar Load Time is a separate backlog item (ID_033), "Not Groomed" and planned for a future sprint. T103 measured it ahead of time (`docs/nfr-ID_033-calendar-load-time.md`): at most 12 ms on the server, and at most 0.33 s in the app on an emulated phone, against a limit of 2 s. The stopwatch test on a real phone belongs to ID_033. |
 | 14 | Demonstrated at the sprint demo and accepted by the Proxy Product Owner | At the sprint demo |
 
 ## 7. Remaining limitations (not required by the feature file)
