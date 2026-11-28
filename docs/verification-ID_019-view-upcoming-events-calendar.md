@@ -6,7 +6,7 @@ Verified on 2026-11-28, on `main` at `e95e6c2`, plus the two fixes of this task 
 - Every scenario of `features/ID_019_View_Upcoming_Events_Calendar.feature` passes, with every other test.
 - The Calendar screen works with the real API.
 - Two problems were found and fixed in this task (section 5).
-- The open checklist items are tracking and process items (section 6): two review tasks, effort in the task list, the real-phone stopwatch for NFR ID_033, and the demo.
+- The open checklist items are tracking and process items (section 6): effort in the task list, the real-phone stopwatch for NFR ID_033, and the demo.
 
 ## 1. Acceptance tests (Cucumber)
 
@@ -58,9 +58,15 @@ The API was started on a fresh demo database (`db:setup`, seeded on 2026-11-28) 
 | From 2026-12-18 to 2026-11-30 | `End date must be after start date`, no events | Passed |
 | Jazz Society followed from the Clubs screen, then "Followed clubs only" ticked | Jazz Night, Open Jam Session | Passed |
 
-## 4. Review (T078)
+## 4. Reviews
 
-PR #39 (getCalendar service, unit tests and step definitions, by Simon Wang) was reviewed and **approved** by Rafael Laburthe-Tolra on 2026-11-28. The review left only non-blocking remarks.
+All three pull requests of the story were reviewed and **approved** by Rafael Laburthe-Tolra on 2026-11-28. None of them is his own.
+
+| Task | Pull request | Author | Result |
+|---|---|---|---|
+| T078 | #39: getCalendar service, unit tests and step definitions | Simon Wang | Approved, with non-blocking remarks |
+| T087 | #31: shared event step definitions (T054) | Yohan Le Morhedec | Approved, with non-blocking remarks |
+| T098 | #53: Calendar screen (T077) | Alexandre Pitie | Approved. One point remains: the README lines for `GET /events/owned` and `PATCH /events/:eventId` (ID_016) were deleted by this PR and are still missing. |
 
 ## 5. Problems found and fixed
 
@@ -71,9 +77,9 @@ PR #39 (getCalendar service, unit tests and step definitions, by Simon Wang) was
 
 | # | Item | Status |
 |---|---|---|
-| 1 | All ID_019 tasks Done in the task list, with actual effort | **Not yet.** T087 (review of the shared event steps, PR #31) and T098 (review of the Calendar screen, PR #53) are still Todo. T074, T075 and T076 are Done but have no actual effort. T078, T079, T093 and T103 need to be updated in the sheet. |
+| 1 | All ID_019 tasks Done in the task list, with actual effort | **Not yet in the sheet.** All 12 tasks are done. T074, T075 and T076 have no actual effort. T078, T079, T087, T093, T098 and T103 need to be marked Done. |
 | 2 | All code merged into `main` through a pull request | Done: #39, #51, #53, #47, #48, #49, plus this PR |
-| 3 | The story's pull request reviewed and approved by a member who is not its author | Done for #39 (T078). #53, the screen, has no review yet (T098). |
+| 3 | The story's pull request reviewed and approved by a member who is not its author | Done: #39 (T078), #31 (T087) and #53 (T098), see section 4 |
 | 4 | Builds in CI on `main` | Done: the CI on `main` passes (since #57) |
 | 5 | Unit tests for the new code, passing | Done: 22 service tests and 4 route tests |
 | 6 | Unit tests of previous stories still pass | Done: 342 passed |
