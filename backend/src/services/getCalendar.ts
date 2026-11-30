@@ -1,7 +1,8 @@
 // Events calendar service, for ID_019 View Upcoming Events Calendar.
-// Lists the upcoming SCHEDULED events of all clubs in chronological order,
-// optionally limited to a date range. Only logged-in users can see it.
-import { PrismaClient } from '@prisma/client';
+// Lists upcoming events in chronological order, with optional date limits.
+// Scheduled events are the default; callers can also request cancelled events.
+// Only logged-in users can see it.
+import { PrismaClient, type EventStatus } from '@prisma/client';
 import { Clock, isValidDate, todayInMontreal } from './createEvent';
 
 export const GET_CALENDAR_ERRORS = {
@@ -20,6 +21,7 @@ export interface GetCalendarInput {
   from?: string | null;
   /** Last day of the range ("YYYY-MM-DD", inclusive), defaults to no limit. */
   to?: string | null;
+  includeCancelled?: boolean;
 }
 
 export interface CalendarEvent {
@@ -33,6 +35,8 @@ export interface CalendarEvent {
   endTime: string;
   location: string;
   attendeeCount: number;
+  status: EventStatus;
+  cancellationReason: string | null;
 }
 
 export type GetCalendarResult =
@@ -70,7 +74,7 @@ export async function getCalendar(
 
   const events = await prisma.event.findMany({
     where: {
-      status: 'SCHEDULED',
+      status: input.includeCancelled ? { in: ['SCHEDULED', 'CANCELLED'] } : 'SCHEDULED',
       date: to ? { gte: start, lte: to } : { gte: start },
     },
     include: {
@@ -97,6 +101,8 @@ export async function getCalendar(
       endTime: event.endTime,
       location: event.location,
       attendeeCount: event._count.rsvps,
+      status: event.status,
+      cancellationReason: event.cancellationReason,
     })),
   };
 }

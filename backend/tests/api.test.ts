@@ -319,7 +319,22 @@ describe('HTTP API', () => {
       expect(response.status).toBe(200);
       expect(response.body).toEqual({ events });
       expect(getCalendar).toHaveBeenCalledWith(
-        { actorId: alice.accountId, from: '2026-11-15', to: '2026-11-30' },
+        { actorId: alice.accountId, from: '2026-11-15', to: '2026-11-30', includeCancelled: false },
+        prisma,
+      );
+    });
+
+    test.each(['true', 'false'])('passes includeCancelled=%s to the calendar service', async value => {
+      const token = await loginAsAlice();
+      const events = [{ id: 3, status: 'CANCELLED', cancellationReason: 'Room unavailable' }];
+      jest.mocked(getCalendar).mockResolvedValue({ success: true, events } as never);
+      const response = await request(app)
+        .get('/events/calendar?includeCancelled=' + value)
+        .set('Authorization', `Bearer ${token}`);
+      expect(response.status).toBe(200);
+      expect(response.body).toEqual({ events });
+      expect(getCalendar).toHaveBeenCalledWith(
+        { actorId: alice.accountId, from: undefined, to: undefined, includeCancelled: value === 'true' },
         prisma,
       );
     });
