@@ -152,7 +152,12 @@ export function createApp(prisma: PrismaClient, sessions = new SessionStore()) {
   // ID_019 View Upcoming Events Calendar (also used by the RSVP Events screen)
   app.get('/events/calendar', async (req, res) => {
     const result = await getCalendar(
-      { actorId: actorId(req), from: queryField(req, 'from'), to: queryField(req, 'to') },
+      {
+        actorId: actorId(req),
+        from: queryField(req, 'from'),
+        to: queryField(req, 'to'),
+        includeCancelled: queryField(req, 'includeCancelled') === 'true',
+      },
       prisma,
     );
 
