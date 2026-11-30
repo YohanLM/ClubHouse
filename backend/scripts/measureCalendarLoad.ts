@@ -62,7 +62,9 @@ async function fillEvents(prisma: PrismaClient, today: string) {
     }),
   });
 
-  // The calendar counts the attendees of each event: give it RSVPs to count
+  // The calendar counts the attendees of each event: give it RSVPs to count.
+  // They replace the demo RSVPs (T108), which would be duplicates.
+  await prisma.rSVP.deleteMany();
   const users = await prisma.account.findMany({ where: { role: 'USER' } });
   const events = await prisma.event.findMany({ where: { status: 'SCHEDULED' }, select: { id: true } });
   await prisma.rSVP.createMany({
