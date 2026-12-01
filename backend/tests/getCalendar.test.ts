@@ -20,6 +20,7 @@ const debateFinals = {
   endTime: '19:00',
   location: 'Leacock 132',
   status: 'SCHEDULED',
+  cancellationReason: null,
   club: { name: 'Debate Union' },
   _count: { rsvps: 3 },
 };
@@ -51,6 +52,8 @@ test('lists upcoming scheduled events in chronological order with their club nam
         endTime: '19:00',
         location: 'Leacock 132',
         attendeeCount: 3,
+        status: 'SCHEDULED',
+        cancellationReason: null,
       },
     ],
   });
@@ -184,17 +187,40 @@ test('keeps the order returned by the database and maps every event', async () =
     endTime: '21:00',
     location: 'SSMU 107',
     attendeeCount: 0,
+    status: 'SCHEDULED',
+    cancellationReason: null,
   });
 });
 
-test('does not expose internal fields such as the event status', async () => {
+test('returns status while omitting internal relation objects', async () => {
   const result = await getCalendar({ actorId: USER_ID }, prisma, clock);
 
   expect(result.success).toBe(true);
   if (!result.success) return;
-  expect(result.events[0]).not.toHaveProperty('status');
+  expect(result.events[0].status).toBe('SCHEDULED');
   expect(result.events[0]).not.toHaveProperty('club');
   expect(result.events[0]).not.toHaveProperty('_count');
+});
+
+test.each(['Room unavailable', null])('includes cancelled events with reason %s on request', async reason => {
+  jest.mocked(prisma.event.findMany).mockResolvedValue([
+    { ...debateFinals, status: 'CANCELLED', cancellationReason: reason },
+  ] as never);
+  const result = await getCalendar({
+    actorId: USER_ID, includeCancelled: true, from: '2026-11-01', to: '2026-12-31',
+  }, prisma, clock);
+  expect(findManyArgs()?.where).toEqual({
+    status: { in: ['SCHEDULED', 'CANCELLED'] },
+    date: { gte: '2026-11-15', lte: '2026-12-31' },
+  });
+  expect(result).toMatchObject({
+    success: true, events: [{ status: 'CANCELLED', cancellationReason: reason }],
+  });
+});
+
+test('excludes cancelled events when the option is explicitly false', async () => {
+  await getCalendar({ actorId: USER_ID, includeCancelled: false }, prisma, clock);
+  expect(findManyArgs()?.where?.status).toBe('SCHEDULED');
 });
 
 test('starts at a future "from" date with no upper limit when "to" is omitted', async () => {

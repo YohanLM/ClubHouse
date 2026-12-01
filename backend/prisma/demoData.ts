@@ -1,11 +1,13 @@
-// Demo data for the sprint demo (T093): accounts, clubs and events that let
-// every implemented story be shown (ID_001 to ID_020). It uses the people and
-// clubs of the feature files. RSVPs and follows are added by T108.
+// Demo data for the sprint demo: accounts, clubs and events (T093), followed
+// clubs and RSVPs (T108), that let every implemented story be shown (ID_001 to
+// ID_020). It uses the people and clubs of the feature files.
 //
 // Event dates are relative to the day the seed runs, so the upcoming events
 // are still upcoming on the day of the demo.
 import bcrypt from 'bcryptjs';
-import type { ClubStatus, EventStatus, PrismaClient, Role } from '@prisma/client';
+import type { ClubStatus, EventStatus, PrismaClient, Role, RSVPResponse } from '@prisma/client';
+import { followClub } from '../src/services/followClub';
+import { rsvpToEvent } from '../src/services/rsvpToEvent';
 
 /** Password of every demo account. */
 export const DEMO_PASSWORD = 'Passw0rd!23';
@@ -52,6 +54,31 @@ export const DEMO_EVENTS: DemoEvent[] = [
   { clubName: 'Jazz Society', title: 'Open Jam Session', category: 'Arts', inDays: 12, startTime: '20:00', endTime: '23:00', location: 'Strathcona Music Building', capacity: 40, status: 'SCHEDULED' },
 ];
 
+// Alice does not follow Robotics Club or Jazz Society, so that following a club
+// can be shown (ID_011). Alice follows Debate Union ("Club already followed", and
+// the "Followed clubs only" filter of the calendar, ID_019).
+export const DEMO_FOLLOWS: { email: string; clubName: string }[] = [
+  { email: 'alice.tremblay@mail.mcgill.ca', clubName: 'Debate Union' },
+  { email: 'bob.chen@mcgill.ca', clubName: 'Robotics Club' },
+  { email: 'bob.chen@mcgill.ca', clubName: 'Jazz Society' },
+  { email: 'dana.lee@mail.mcgill.ca', clubName: 'Jazz Society' },
+  { email: 'evan.roy@mail.mcgill.ca', clubName: 'Robotics Club' },
+];
+
+// For the ID_020 demo as Alice:
+// - Robotics Workshop: no RSVP yet, to show a first RSVP (1 or 0 attendees)
+// - Debate Finals: Alice is the only attendee, to show a change (1 -> 0)
+// - Arduino Hack Night: its 2 places are taken, to show "Event is full"
+export const DEMO_RSVPS: { email: string; clubName: string; title: string; response: RSVPResponse }[] = [
+  { email: 'alice.tremblay@mail.mcgill.ca', clubName: 'Debate Union', title: 'Debate Finals', response: 'ATTENDING' },
+  { email: 'evan.roy@mail.mcgill.ca', clubName: 'Debate Union', title: 'Debate Finals', response: 'NOT_ATTENDING' },
+  { email: 'bob.chen@mcgill.ca', clubName: 'Robotics Club', title: 'Arduino Hack Night', response: 'ATTENDING' },
+  { email: 'evan.roy@mail.mcgill.ca', clubName: 'Robotics Club', title: 'Arduino Hack Night', response: 'ATTENDING' },
+  { email: 'bob.chen@mcgill.ca', clubName: 'Jazz Society', title: 'Jazz Night', response: 'ATTENDING' },
+  { email: 'dana.lee@mail.mcgill.ca', clubName: 'Jazz Society', title: 'Jazz Night', response: 'ATTENDING' },
+  { email: 'bob.chen@mcgill.ca', clubName: 'Debate Union', title: 'Public Speaking Workshop', response: 'NOT_ATTENDING' },
+];
+
 /** "2026-11-22" + 3 -> "2026-11-25" */
 export function addDays(date: string, days: number): string {
   const [year, month, day] = date.split('-').map(Number);
@@ -63,11 +90,17 @@ export interface SeedSummary {
   clubs: number;
   /** Events created by this run (existing ones are left as they are). */
   eventsCreated: number;
+  /** Follows created by this run. */
+  followsCreated: number;
+  /** RSVPs created by this run (existing ones keep their response). */
+  rsvpsCreated: number;
 }
 
 /**
- * Adds the demo data. Running it again changes nothing: existing accounts,
- * clubs and events (same club and title) are kept as they are.
+ * Adds the demo data. Existing accounts, clubs, events (same club and title),
+ * follows and RSVPs are kept as they are. Follows and RSVPs go through their
+ * services, so on an existing database the ones the rules no longer allow
+ * (event full, cancelled or past, club inactive) are left out.
  * @param today the seed date, "YYYY-MM-DD"
  */
 export async function seedDemoData(prisma: PrismaClient, today: string): Promise<SeedSummary> {
@@ -93,13 +126,18 @@ export async function seedDemoData(prisma: PrismaClient, today: string): Promise
     clubIds.set(saved.name, saved.id);
   }
 
+  const eventIds = new Map<string, number>();
+  const eventKey = (clubName: string, title: string) => `${clubName}/${title}`;
   let eventsCreated = 0;
   for (const { clubName, inDays, cancellationReason, ...event } of DEMO_EVENTS) {
     const clubId = clubIds.get(clubName)!;
     const existing = await prisma.event.findFirst({ where: { clubId, title: event.title } });
-    if (existing) continue;
+    if (existing) {
+      eventIds.set(eventKey(clubName, event.title), existing.id);
+      continue;
+    }
 
-    await prisma.event.create({
+    const created = await prisma.event.create({
       data: {
         ...event,
         clubId,
@@ -107,8 +145,43 @@ export async function seedDemoData(prisma: PrismaClient, today: string): Promise
         cancellationReason: cancellationReason ?? null,
       },
     });
+    eventIds.set(eventKey(clubName, event.title), created.id);
     eventsCreated++;
   }
 
-  return { accounts: DEMO_ACCOUNTS.length, clubs: DEMO_CLUBS.length, eventsCreated };
+  let followsCreated = 0;
+  for (const { email, clubName } of DEMO_FOLLOWS) {
+    const result = await followClub(
+      { actorId: accountIds.get(email)!, clubId: clubIds.get(clubName)! },
+      prisma,
+    );
+    if (result.success && result.message === 'Club followed') followsCreated++;
+  }
+
+  // Around noon in Montreal on the seed date, in winter and summer time
+  const clock = () => new Date(`${today}T17:00:00Z`);
+  let rsvpsCreated = 0;
+  for (const { email, clubName, title, response } of DEMO_RSVPS) {
+    const key = {
+      accountId: accountIds.get(email)!,
+      eventId: eventIds.get(eventKey(clubName, title))!,
+    };
+    // A response changed in the app must not be reset
+    if (await prisma.rSVP.findUnique({ where: { accountId_eventId: key } })) continue;
+
+    const result = await rsvpToEvent(
+      { actorId: key.accountId, eventId: key.eventId, response },
+      prisma,
+      clock,
+    );
+    if (result.success) rsvpsCreated++;
+  }
+
+  return {
+    accounts: DEMO_ACCOUNTS.length,
+    clubs: DEMO_CLUBS.length,
+    eventsCreated,
+    followsCreated,
+    rsvpsCreated,
+  };
 }

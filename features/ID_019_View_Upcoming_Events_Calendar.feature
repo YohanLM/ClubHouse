@@ -14,7 +14,7 @@ Feature: View Upcoming Events Calendar
       | Robotics Club | Demo Night        | 2026-12-10 | 19:00 | Cancelled |
       | Robotics Club | Robotics Kickoff  | 2026-09-10 | 18:00 | Completed |
 
-  Scenario: View the calendar of all upcoming events (Normal Flow)
+  Scenario: ID_019_View the calendar of all upcoming events (Normal Flow)
     Given "alice.tremblay@mail.mcgill.ca" is logged in with role "User"
     When the user requests the events calendar
     Then the following events are listed in chronological order:
@@ -23,7 +23,7 @@ Feature: View Upcoming Events Calendar
       | Jazz Society  | Jazz Night        | 2026-11-20 | 19:00 |
       | Robotics Club | Robotics Workshop | 2026-12-03 | 18:00 |
 
-  Scenario Outline: View the calendar for a date range (Alternate Flow)
+  Scenario Outline: ID_019_View the calendar for a date range (Alternate Flow)
     Given "alice.tremblay@mail.mcgill.ca" is logged in with role "User"
     When the user requests the events calendar from "<From>" to "<To>"
     Then <Count> events are listed
@@ -34,13 +34,13 @@ Feature: View Upcoming Events Calendar
       | 2026-11-15 | 2026-11-30 | 2     | Debate Finals     |
       | 2026-12-01 | 2026-12-31 | 1     | Robotics Workshop |
 
-  Scenario: Attempt to view the calendar with an invalid date range (Error Flow)
+  Scenario: ID_019_Attempt to view the calendar with an invalid date range (Error Flow)
     Given "alice.tremblay@mail.mcgill.ca" is logged in with role "User"
     When the user requests the events calendar from "2026-12-31" to "2026-12-01"
     Then no events are listed
     And the message "End date must be after start date" is issued
 
-  Scenario: Attempt to view the calendar without being logged in (Error Flow)
+  Scenario: ID_019_Attempt to view the calendar without being logged in (Error Flow)
     Given no user is logged in
     When the user requests the events calendar
     Then no events are listed

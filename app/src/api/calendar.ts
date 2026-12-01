@@ -12,13 +12,16 @@ export interface CalendarEvent {
   endTime: string;
   location: string;
   attendeeCount: number;
+  status: 'SCHEDULED' | 'CANCELLED' | 'COMPLETED';
+  cancellationReason: string | null;
 }
 
-/** Upcoming scheduled events, optionally limited to an inclusive date range. */
-export function fetchCalendar(token: string | null, from: string, to: string) {
+/** Upcoming events in an inclusive date range, optionally including cancellations. */
+export function fetchCalendar(token: string | null, from: string, to: string, includeCancelled = false) {
   const params = new URLSearchParams();
   if (from) params.set('from', from);
   if (to) params.set('to', to);
+  if (includeCancelled) params.set('includeCancelled', 'true');
   const query = params.toString();
   return apiRequest<{ events: CalendarEvent[] }>(
     `/events/calendar${query ? `?${query}` : ''}`,

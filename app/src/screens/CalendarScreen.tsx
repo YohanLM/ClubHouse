@@ -30,6 +30,7 @@ export default function CalendarScreen() {
   const [events, setEvents] = useState<CalendarEvent[]>([]);
   const [followedIds, setFollowedIds] = useState<number[]>([]);
   const [followedOnly, setFollowedOnly] = useState(false);
+  const [includeCancelled, setIncludeCancelled] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -39,7 +40,7 @@ export default function CalendarScreen() {
     setError(null);
 
     Promise.all([
-      fetchCalendar(token, appliedRange.from, appliedRange.to),
+      fetchCalendar(token, appliedRange.from, appliedRange.to, includeCancelled),
       fetchFollowedClubIds(token),
     ]).then(([calendar, followed]) => {
       if (!active) return;
@@ -59,7 +60,7 @@ export default function CalendarScreen() {
     return () => {
       active = false;
     };
-  }, [token, appliedRange, reloadId]);
+  }, [token, appliedRange, reloadId, includeCancelled]);
 
   const visibleEvents = useMemo(
     () => followedOnly
@@ -124,6 +125,17 @@ export default function CalendarScreen() {
           </View>
           <Text style={styles.followedLabel}>Followed clubs only</Text>
         </Pressable>
+        <Pressable
+          accessibilityRole="checkbox"
+          accessibilityState={{ checked: includeCancelled }}
+          onPress={() => setIncludeCancelled((value) => !value)}
+          style={styles.followedFilter}
+        >
+          <View style={[styles.checkbox, includeCancelled && styles.checkboxChecked]}>
+            {includeCancelled ? <Text style={styles.checkmark}>{'\u2713'}</Text> : null}
+          </View>
+          <Text style={styles.followedLabel}>Show cancelled events</Text>
+        </Pressable>
       </View>
 
       {error ? (
@@ -161,6 +173,14 @@ function EventCard({ event }: { event: CalendarEvent }) {
     <View style={styles.event}>
       <Text style={styles.eventDate}>{event.date} · {event.startTime}</Text>
       <Text style={styles.eventTitle}>{event.title}</Text>
+      {event.status === 'CANCELLED' ? (
+        <View>
+          <Text style={styles.cancelledStatus}>Cancelled</Text>
+          <Text style={styles.details}>
+            {event.cancellationReason || 'No cancellation reason provided.'}
+          </Text>
+        </View>
+      ) : null}
       <Text style={styles.clubName}>{event.clubName}</Text>
       <Text style={styles.details}>{event.category} · {event.location}</Text>
       <Text style={styles.details}>
@@ -295,6 +315,12 @@ const styles = StyleSheet.create({
     color: '#334155',
     fontSize: 16,
     marginTop: 2,
+  },
+  cancelledStatus: {
+    color: '#b42318',
+    fontSize: 14,
+    fontWeight: '700',
+    marginTop: 4,
   },
   details: {
     color: '#64748b',
